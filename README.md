@@ -51,7 +51,7 @@ Clone this repository on `main` and use the same subdirectory.
 ### 2. Lola
 
 ```bash
-lola market add rh-agentic-collections \
+lola market add redhat-ai5-marketplace \
   https://raw.githubusercontent.com/RHEcosystemAppEng/agentic-catalog/main/marketplace/rh-agentic-collection.yml
 lola install -f <plugin-name>
 ```
@@ -59,7 +59,7 @@ lola install -f <plugin-name>
 ### 3. Claude Code
 
 ```bash
-claude plugin marketplace add https://github.com/RHEcosystemAppEng/agentic-catalog.git --scope project
+claude plugin marketplace add https://github.com/RHEcosystemAppEng/agentic-catalog.git#main --scope project
 claude plugin install <plugin-name>@ecosystem-plugins --scope project
 ```
 

@@ -13,6 +13,8 @@ CLAUDE_MARKETPLACE_REL = ".claude-plugin/marketplace.json"
 CODEX_MARKETPLACE_REL = ".agents/plugins/marketplace.json"
 CURSOR_MARKETPLACE_REL = ".cursor-plugin/marketplace.json"
 LOLA_MARKETPLACE_REL = "marketplace/rh-agentic-collection.yml"
+# Fallback when a marketplace.json has no `name`. Must match the published
+# Claude/Codex/Cursor manifest name (currently `ecosystem-plugins`).
 DEFAULT_HUB_MARKETPLACE_NAME = "ecosystem-plugins"
 DEFAULT_CLAUDE_INSTALL_SCOPE = "project"
 
@@ -141,7 +143,7 @@ def build_install(
             "marketplace_name": claude_name,
             "source_path": (claude_entry.get("source") or {}).get("path") or hub_path,
             "command": (
-                f"claude plugin marketplace add {repo_git_url} --scope {scope}\n"
+                f"claude plugin marketplace add {repo_git_url}#{branch} --scope {scope}\n"
                 f"claude plugin install {name}@{claude_name} --scope {scope}"
             ),
         },
@@ -223,13 +225,17 @@ def _self_test() -> None:
     assert "plugins/redhat/rh-basic" in inst["hub_url"]
     assert "/tree/" in inst["hub_url"]
     assert inst["lola"]["plugin_name"] == "rh-basic"
+    assert inst["lola"]["market_alias"] == plugin_registry.LOLA_MARKET_ALIAS
+    assert "lola market add redhat-ai5-marketplace" in inst["lola"]["command"]
     assert "/main/" in inst["lola"]["marketplace_raw_url"]
     rc = build_install(module, claude, catalog_branch="rc/v1.0.0")
     assert "rc/v1.0.0" in rc["lola"]["marketplace_raw_url"]
     assert inst["claude"]["plugin_name"] == "rh-basic"
     assert inst["claude"]["marketplace_name"] == "ecosystem-plugins"
     assert "claude plugin marketplace add" in inst["claude"]["command"]
+    assert "agentic-catalog.git#main" in inst["claude"]["command"]
     assert "claude plugin install rh-basic@ecosystem-plugins" in inst["claude"]["command"]
+    assert "agentic-catalog.git#rc/v1.0.0" in rc["claude"]["command"]
     assert ".claude-plugin/marketplace.json" in inst["claude"]["marketplace_json_url"]
     assert ".agents/plugins/marketplace.json" in inst["codex"]["marketplace_json_url"]
     assert inst["codex"]["marketplace_name"] == "ecosystem-plugins"

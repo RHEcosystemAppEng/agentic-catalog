@@ -18,7 +18,8 @@ DEFAULT_MARKETPLACE = Path("marketplace/rh-agentic-collection.yml")
 DEFAULT_CLAUDE_MARKETPLACE = Path(".claude-plugin/marketplace.json")
 # Consumer install / Pages branch. Override with CATALOG_BRANCH for local testing only.
 DEFAULT_CATALOG_BRANCH = "main"
-LOLA_MARKET_ALIAS = "rh-agentic-collections"
+# Local alias for `lola market add` (not the YAML `name` field).
+LOLA_MARKET_ALIAS = "redhat-ai5-marketplace"
 
 
 def _repo_root() -> Path:
