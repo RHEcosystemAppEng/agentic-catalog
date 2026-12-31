@@ -1,5 +1,5 @@
 {
   "name": "rh-sre",
-  "version": "1.0",
-  "description": "Points to all AI skill catalog entities in the rh-sre agentic pack for Red Hat Site Reliability Engineering workflows.\n"
+  "version": "1.1",
+  "description": "Agentic tools and automation for managing Red Hat platforms and infrastructure. Covers vulnerability management, fleet inventory, system monitoring, and operational excellence for SRE workflows.\n"
 }

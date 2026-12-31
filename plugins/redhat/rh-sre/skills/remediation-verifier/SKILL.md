@@ -1,19 +1,9 @@
 ---
 name: remediation-verifier
-description: |
-  **CRITICAL**: This skill must be used for remediation verification. DO NOT use raw MCP tools like get_cve or get_host_details directly for verification.
-
-  Verify CVE remediation success by checking Red Hat Lightspeed CVE status, validating package versions, and confirming service health.
-
-  Use when:
-  - "Verify CVE remediation was successful"
-  - "Confirm package updates were applied"
-  - "Check if CVE-X is fixed on target systems"
-  - "Validate remediation after playbook execution"
-
-  This skill orchestrates MCP tools (get_cve, get_cve_systems, get_host_details) for remediation verification.
-
-  **IMPORTANT**: ALWAYS use this skill instead of calling verification MCP tools directly.
+description: >-
+  Verify CVE remediation with Red Hat Lightspeed by checking CVE status, package
+  versions, and service health. Use after playbook or manual remediation to
+  confirm affected systems are fixed.
 model: inherit
 color: blue
 license: Apache-2.0
@@ -43,6 +33,8 @@ This skill verifies CVE remediation success by validating that vulnerabilities h
 
 ## Workflow
 
+Use this sequence to verify CVE status, host state, and service health.
+
 ### 1. CVE Status Verification
 
 **MCP Tool**: `get_cve` or `vulnerability__get_cve` (from lightspeed-mcp)
@@ -50,7 +42,6 @@ This skill verifies CVE remediation success by validating that vulnerabilities h
 **Parameters for get_cve**:
 - `cve_id`: Exact CVE identifier (format: `"CVE-YYYY-NNNNN"`)
   - Example: `"CVE-2024-1234"`
-- `include_details`: `true` (retrieve complete metadata including remediation status)
 
 **Expected After Remediation**:
 - CVE metadata still exists (CVE doesn't disappear from database)
@@ -60,12 +51,8 @@ This skill verifies CVE remediation success by validating that vulnerabilities h
 **MCP Tool**: `get_cve_systems` or `vulnerability__get_cve_systems` (from lightspeed-mcp)
 
 **Parameters for get_cve_systems**:
-- `cve_id`: Exact CVE identifier (format: `"CVE-YYYY-NNNNN"`)
+- `cve`: Exact CVE identifier (format: `"CVE-YYYY-NNNNN"`). **Not** `cve_id` — this tool does not accept `cve_id`, `limit`, or `offset`.
   - Example: `"CVE-2024-1234"`
-- `limit`: Optional number of systems to return (default: all)
-  - Example: `100`
-- `offset`: Optional pagination offset (default: 0)
-  - Example: `0`
 
 **Expected After Remediation**:
 - Target systems removed from affected list OR
@@ -74,23 +61,23 @@ This skill verifies CVE remediation success by validating that vulnerabilities h
 
 **Verification Logic**:
 ```
-✓ System UUID not in affected systems list → PASS
+✓ System UUID not in affected systems list → CVE-status PASS (evidence only — not a substitute for per-target checks)
 ✓ System status = "patched" → PASS
 ✗ System still in affected list with "vulnerable" status → FAIL
 ```
 
-**Important**: Red Hat Lightspeed inventory updates may take time (up to 24 hours after remediation). Consider this timing when interpreting results.
+**Target scope (MANDATORY)**: The systems to verify are the targets the user or invoking workflow explicitly named, UNION the systems returned by `get_cve_systems`. An empty affected list means the CVE no longer matches any system — it does **NOT** mean verification is complete. **Always run Step 2 (`get_host_details`) for every explicitly requested target, even when `get_cve_systems` returns `data: []`** — package-version and service-health evidence is gathered per named target regardless of the CVE-systems result.
+
+**Important**: Red Hat Lightspeed inventory updates may take time (up to 24 hours after remediation). Consider this timing when interpreting results — an old package or a down service may be reporting lag rather than a failed remediation. State this possibility in the report and ask the user how to proceed before concluding or repairing.
 
 ### 2. Package Version Verification
 
 **MCP Tool**: `get_host_details` or `inventory__get_host_details` (from lightspeed-mcp)
 
 **Parameters**:
-- `system_id`: UUID of the system to verify (from Red Hat Lightspeed inventory)
-  - Example: `"uuid-1"`
-  - Format: UUID string (get from system-context skill or get_cve_systems result)
-- `include_system_profile`: `true` (retrieve installed packages and service status)
-  - Example: `true`
+- `host_id`: UUID of the system to verify. **Not** `system_id`, **not** `host_ids` — the parameter is a single UUID string, one call per target, and this tool does not accept `include_system_profile` or `include_tags`.
+  - Example: `"82be2e22-2222-4222-8222-222222222222"`
+  - Format: UUID string (from the user's request, the invoking workflow, system-context skill, or get_cve_systems result)
 
 **Expected Output**: System details including:
 - `system_profile.installed_packages` - List of installed RPM packages with versions
@@ -99,10 +86,10 @@ This skill verifies CVE remediation success by validating that vulnerabilities h
 
 **Verification Workflow**:
 ```
-For each target system:
+For each target system (every explicitly requested UUID — see Target scope in Step 1):
 
 1. Get current installed packages
-   Tool: get_host_details(system_id="uuid-1", include_system_profile=true)
+   Tool: get_host_details(host_id="uuid-1")
    Extract: system_profile.installed_packages
 
 2. Compare against expected fixed versions
@@ -137,7 +124,7 @@ def verify_package_version(installed, expected_fixed):
 
 **MCP Tool**: `get_host_details` or `inventory__get_host_details` (from lightspeed-mcp)
 
-**Parameters**: Same as Step 2 - system_id with include_system_profile=true
+**Parameters**: Same as Step 2 — `host_id` (single UUID string, one call per target system)
 
 Verify affected services are running properly:
 
@@ -185,7 +172,7 @@ Generate comprehensive verification report:
 
   "verification_details": [
     {
-      "system_id": "uuid-1",
+      "host_id": "uuid-1",
       "hostname": "web-server-01",
       "status": "verified",
 
@@ -223,7 +210,7 @@ Generate comprehensive verification report:
 }
 ```
 
-### 6. Handle Verification Failures
+### 5. Handle Verification Failures
 
 If verification fails, provide troubleshooting guidance:
 
@@ -318,7 +305,8 @@ When completing verification, provide output in this format:
 1. Remediation verified successfully on all 10 systems
 2. Re-scan systems with Red Hat Lightspeed for updated inventory:
    ```bash
-   sudo insights-client --check-results
+   # Run with administrative privileges
+   insights-client --check-results
    ```
 3. Document remediation in change management system
 4. Consider scheduling next vulnerability scan in 7 days
@@ -331,13 +319,15 @@ When completing verification, provide output in this format:
 
 ## Examples
 
+The examples show complete and partial verification outcomes.
+
 ### Example 1: Successful Verification
 
 **User Request**: "Verify remediation for CVE-2024-1234 on 5 systems"
 
 **Skill Response**:
 1. Call `get_cve_systems` → 0 systems affected (down from 5)
-2. Call `get_host_details` for each → All have httpd-2.4.37-2.el8
+2. Call `get_host_details` for each of the 5 explicitly requested targets (the empty affected list does not skip these) → All have httpd-2.4.37-2.el8
 3. Check service status → All httpd services running
 4. Return: "✓ All 5 systems verified, CVE remediated successfully"
 
@@ -353,18 +343,20 @@ When completing verification, provide output in this format:
 
 ## Dependencies
 
+Connect to these MCP servers and tools before running verification.
+
 ### Required MCP Servers
 - `lightspeed-mcp` - Red Hat Lightspeed platform access
 
 ### Required MCP Tools
 - `get_cve` or `vulnerability__get_cve` (from lightspeed-mcp) - Get CVE metadata and remediation status
-  - Parameters: cve_id (string, format CVE-YYYY-NNNNN), include_details (boolean)
+  - Parameters: cve_id (string, format CVE-YYYY-NNNNN)
   - Returns: CVE metadata including remediation status
 - `get_cve_systems` or `vulnerability__get_cve_systems` (from lightspeed-mcp) - List systems affected by CVE
-  - Parameters: cve_id (string), limit (number), offset (number)
+  - Parameters: cve (string, format CVE-YYYY-NNNNN). Not cve_id. No limit or offset.
   - Returns: List of systems with vulnerability status
 - `get_host_details` or `inventory__get_host_details` (from lightspeed-mcp) - Get system details including packages and services
-  - Parameters: system_id (UUID string), include_system_profile (boolean)
+  - Parameters: host_id (one UUID string per call). Not system_id / host_ids. No include_system_profile.
   - Returns: System profile with installed_packages, enabled_services, running_processes
 
 ### Related Skills
@@ -411,4 +403,5 @@ Never assume remediation worked. Always verify:
 
 Trust, but verify.
 ```
+
 

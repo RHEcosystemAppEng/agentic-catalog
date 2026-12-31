@@ -10,16 +10,25 @@ Accepts both newline-delimited JSON (Claude/Cursor) and MCP Content-Length
 frames (Codex). Replies using the same framing as the inbound message.
 
 If a client copies mcp.json env as the literal ``${AAP_MCP_SERVER}`` (Codex
-plugin spawn), this process treats that as unset and recovers the real
-value from parent ``/proc/<pid>/environ`` when readable (Linux).
+plugin spawn), this process recovers the real value from parent
+``/proc/<pid>/environ`` when readable (Linux). Absent variables are not
+filled from ancestors — only an explicit ``${NAME}`` placeholder is.
 
 Each plugin pack must ship its own copy under scripts/ (PLUGIN_ROOT cannot
 reach another pack). Keep rh-sre, rh-automation, and rh-ai-engineer in sync.
 
-Environment (first non-empty wins):
-  URL:   MCP_HTTP_URL | AAP_MCP_SERVER | AI_OBSERVABILITY_MCP_URL
-  Token: MCP_HTTP_TOKEN | AAP_API_TOKEN  (optional Bearer; required for AAP)
-  Debug: AAP_PROXY_DEBUG_LOG  (optional path; unset means no debug file)
+Arguments:
+  --target aap|observability   required; selects which variables are read
+  <endpoint-path>              path appended to the upstream URL
+
+--target aap ignores MCP_HTTP_URL, MCP_HTTP_TOKEN, and AI_OBSERVABILITY_*:
+  AAP_MCP_SERVER, AAP_API_TOKEN (both required)
+
+--target observability ignores MCP_HTTP_* and AAP_*:
+  AI_OBSERVABILITY_MCP_URL (required)
+  AI_OBSERVABILITY_MCP_TOKEN (optional Bearer; unset sends no Authorization)
+
+Debug: AAP_PROXY_DEBUG_LOG  (optional path; unset means no debug file)
 """
 from __future__ import annotations
 
@@ -53,6 +62,10 @@ class SSRFValidationError(Exception):
 
 class StdioFrameError(Exception):
     """Raised when the client sends an invalid stdio MCP frame."""
+
+
+class StdioMessageTooLarge(Exception):
+    """Raised when an NDJSON stdio line exceeds the size limit."""
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -111,8 +124,9 @@ def _env_from_parents(name: str) -> str:
 
 
 def _resolve_env(name: str) -> str:
+    """Use the child value. Recover from /proc only for a literal ``${NAME}``."""
     value = os.environ.get(name, "").strip()
-    if value and not _looks_unexpanded(value):
+    if not _looks_unexpanded(value):
         return value
     recovered = _env_from_parents(name)
     if recovered:
@@ -128,27 +142,48 @@ def sanitize_endpoint_path(endpoint_path: str) -> str:
     return path
 
 
-def resolve_upstream() -> tuple[str, str]:
-    url = (
-        _resolve_env("MCP_HTTP_URL")
-        or _resolve_env("AAP_MCP_SERVER")
-        or _resolve_env("AI_OBSERVABILITY_MCP_URL")
-    )
-    token = _resolve_env("MCP_HTTP_TOKEN") or _resolve_env("AAP_API_TOKEN")
-    using_aap = bool(_resolve_env("AAP_MCP_SERVER")) and not _resolve_env("MCP_HTTP_URL")
-    if not url:
-        child = os.environ.get("AAP_MCP_SERVER", "")
-        if _looks_unexpanded(child):
+def resolve_upstream(target: str) -> tuple[str, str]:
+    """Read only the variables selected by ``--target``.
+
+    Inherited ``MCP_HTTP_URL`` / ``MCP_HTTP_TOKEN`` are not consulted, so a
+    stdio client that passes the parent environment cannot retarget an AAP
+    entry or attach an unrelated bearer to Observability.
+    """
+    chosen = target.strip().lower()
+    if chosen == "aap":
+        url = _resolve_env("AAP_MCP_SERVER")
+        token = _resolve_env("AAP_API_TOKEN")
+        if not url:
+            child = os.environ.get("AAP_MCP_SERVER", "")
+            if _looks_unexpanded(child):
+                raise SSRFValidationError(
+                    "AAP_MCP_SERVER is the unexpanded placeholder ${AAP_MCP_SERVER}; "
+                    "the client did not substitute plugin env and parent env was not readable."
+                )
+        if not url or not token:
             raise SSRFValidationError(
-                "AAP_MCP_SERVER is the unexpanded placeholder ${AAP_MCP_SERVER}; "
-                "the client did not substitute plugin env and parent env was not readable."
+                "AAP target requires AAP_MCP_SERVER and AAP_API_TOKEN."
             )
-        raise SSRFValidationError(
-            "Set MCP_HTTP_URL (or AAP_MCP_SERVER / AI_OBSERVABILITY_MCP_URL)."
-        )
-    if using_aap and not token:
-        raise SSRFValidationError("AAP_MCP_SERVER and AAP_API_TOKEN must be set.")
-    return url, token
+        return url, token
+    if chosen == "observability":
+        url = _resolve_env("AI_OBSERVABILITY_MCP_URL")
+        token = _resolve_env("AI_OBSERVABILITY_MCP_TOKEN")
+        if not url:
+            raise SSRFValidationError(
+                "Observability target requires AI_OBSERVABILITY_MCP_URL."
+            )
+        return url, token
+    raise SSRFValidationError("Pass --target aap or --target observability.")
+
+
+def parse_proxy_args(argv: list[str]) -> tuple[str, str]:
+    args = argv[1:]
+    if len(args) == 3 and args[0] == "--target" and args[1].strip():
+        return args[1], args[2]
+    sys.stderr.write(
+        "Usage: aap-proxy.py --target aap|observability <endpoint-path>\n"
+    )
+    raise SystemExit(1)
 
 
 def compose_upstream_url(server_env: str, endpoint_path: str) -> str:
@@ -288,17 +323,36 @@ def _parse_content_length(header_line: bytes) -> int:
     return length
 
 
+async def _discard_until_newline(reader: asyncio.StreamReader) -> None:
+    """Consume stdin through the next newline after an overlong line."""
+    while True:
+        byte = await reader.read(1)
+        if not byte or byte == b"\n":
+            return
+
+
+async def _readline_limited(reader: asyncio.StreamReader) -> bytes:
+    """Read one line. Raises StdioMessageTooLarge after discarding an overlong line."""
+    try:
+        return await reader.readuntil(b"\n")
+    except asyncio.IncompleteReadError as exc:
+        return exc.partial
+    except asyncio.LimitOverrunError as exc:
+        await _discard_until_newline(reader)
+        raise StdioMessageTooLarge("stdio message exceeds size limit") from exc
+
+
 async def read_stdio_message(reader: asyncio.StreamReader) -> tuple[bytes, str] | None:
     """Read one MCP stdio message: Content-Length frame or NDJSON line."""
     while True:
-        line = await reader.readline()
+        line = await _readline_limited(reader)
         if not line:
             return None
         stripped = line.strip()
         if stripped.lower().startswith(b"content-length:"):
             length = _parse_content_length(stripped)
             while True:
-                header = await reader.readline()
+                header = await _readline_limited(reader)
                 if not header:
                     return None
                 if header in (b"\n", b"\r\n", b"\r"):
@@ -340,8 +394,8 @@ def _write_jsonrpc_error(rpc_id: object, message: str, framing: str) -> None:
 
 
 class HttpMcpProxy:
-    def __init__(self, endpoint_path: str):
-        self.server_env, self.token = resolve_upstream()
+    def __init__(self, endpoint_path: str, target: str):
+        self.server_env, self.token = resolve_upstream(target)
         self.endpoint_path = sanitize_endpoint_path(endpoint_path)
         self.session_id: str | None = None
         self.protocol_version: str | None = None
@@ -406,7 +460,7 @@ class HttpMcpProxy:
     async def start(self) -> None:
         target_url = self.validate_and_build_url()
         loop = asyncio.get_running_loop()
-        reader = asyncio.StreamReader()
+        reader = asyncio.StreamReader(limit=_MAX_FRAME_BYTES)
         protocol = asyncio.StreamReaderProtocol(reader)
         await loop.connect_read_pipe(lambda: protocol, sys.stdin)
         _debug(f"proxy start endpoint={self.endpoint_path}")
@@ -414,6 +468,11 @@ class HttpMcpProxy:
         while True:
             try:
                 incoming = await read_stdio_message(reader)
+            except StdioMessageTooLarge as err:
+                sys.stderr.write(f"Proxy stdio error: {err}\n")
+                _debug(f"stdio too large: {err}")
+                _write_jsonrpc_error(None, "Message exceeds size limit", self.framing)
+                continue
             except StdioFrameError as err:
                 sys.stderr.write(f"Proxy stdio framing error: {err}\n")
                 _debug(f"framing error: {err}")
@@ -443,12 +502,9 @@ class HttpMcpProxy:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        sys.stderr.write("Error: Missing endpoint path argument.\n")
-        sys.exit(1)
-
+    target, endpoint = parse_proxy_args(sys.argv)
     try:
-        proxy = HttpMcpProxy(sys.argv[1])
+        proxy = HttpMcpProxy(endpoint, target)
         asyncio.run(proxy.start())
     except SSRFValidationError as exc:
         sys.stderr.write(f"SSRF Security Error: {exc}\n")

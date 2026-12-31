@@ -12,7 +12,6 @@ description: |
 model: haiku
 color: blue
 license: Apache-2.0
-allowed-tools:
 ---
 
 # Execution Summary Skill
@@ -59,8 +58,16 @@ Do NOT use when:
 4. **Documentation consulted** - Look for Read tool calls on documentation files
    - Pattern: Files under `rh-sre/skills/*/references/` or `rh-sre/skills/*/SKILL.md`
    - Extract from `skills/` onwards
-   - Example: `/path/to/rh-sre/skills/playbook-generator/references/ansible/cve-remediation-templates.md` → `skills/playbook-generator/references/ansible/cve-remediation-templates.md`
-   - Example: `/path/to/rh-sre/skills/fleet-inventory/SKILL.md` → `skills/fleet-inventory/SKILL.md`
+   - Example transformation:
+
+```
+/path/to/rh-sre/skills/playbook-generator/references/ansible/cve-remediation-templates.md
+  -> skills/playbook-generator/references/ansible/cve-remediation-templates.md
+
+/path/to/rh-sre/skills/fleet-inventory/SKILL.md
+  -> skills/fleet-inventory/SKILL.md
+```
+
    - Include "I consulted [filename]" statements in conversation
 
 **How to analyze**:
@@ -121,7 +128,7 @@ Docs: <doc1>,<doc2>,...
    - Example: `aap-mcp-job-management:job_templates_list`
    - Separate with commas: `lightspeed-mcp:get_cve,lightspeed-mcp:get_host_details`
 
-4. **Doc names**: Path from `skills/` onwards
+4. **Doc names**: Plugin-relative path from `skills/` or plugin `references/`
    - Format: `skills/skill-name/references/category/filename.md` or `skills/skill-name/SKILL.md`
    - Example: `skills/playbook-generator/references/ansible/cve-remediation-templates.md`
    - Example: `skills/fleet-inventory/SKILL.md`
@@ -308,7 +315,7 @@ Note: "unknown-plugin:custom-skill" origin unclear - verify plugin source.
 5. **Compact format** - No spaces after commas
 6. **Include all categories** - Even if "None"
 7. **Extract docs from "I consulted" statements** - These indicate documentation usage
-8. **Path from `skills/` onwards** - Not full filesystem paths
+8. **Plugin-relative paths** - Use `skills/.../references/...` or `skills/.../SKILL.md`, not full filesystem paths
 9. **Brief explanation** - Help user understand the summary
 10. **Handle edge cases gracefully** - Empty workflows, incomplete history
 
@@ -362,9 +369,10 @@ User: "Create playbook for CVE-X and generate audit trail"
 ```
 
 The summary output format is designed to be:
-- **Machine-readable**: Parseable by scripts/tools
+- **Machine-readable**: Parseable by scripts and tools
 - **Human-readable**: Clear and concise for users
 - **Compact**: Minimal token usage
 - **Complete**: All resource categories represented
 - **Auditable**: Chronological order preserved
+
 

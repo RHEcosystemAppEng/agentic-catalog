@@ -97,7 +97,7 @@ This source list is maintained as part of the Remediation Agent plugin. When doc
 
 1. Update this SOURCES.md file with new entries
 2. Update the YAML frontmatter in affected documentation files
-3. Regenerate the semantic index using `docs/.ai-index/generate-index.py`
+3. Regenerate the semantic index using `references/.ai-index/generate-index.py`
 4. Update the "Last Verified" date in the table above
 
 ## Contact
