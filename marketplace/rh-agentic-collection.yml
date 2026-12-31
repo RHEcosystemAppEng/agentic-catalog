@@ -1,24 +1,25 @@
-name: "redhat-agentic-catalog"
-description: "Validated Agentic Catalog from Red Hat Ecosystem Engineering"
-url: "https://github.com/RHEcosystemAppEng/agentic-catalog"
-version: "0.1.0"
-
+name: redhat-agentic-catalog
+description: Validated Agentic Catalog from Red Hat Ecosystem Engineering
+url: https://github.com/RHEcosystemAppEng/agentic-catalog
+version: 0.1.0
 modules:
 - name: ocp-admin
   title: OpenShift Administration Agentic Pack
-  description: "Points to all AI skill catalog entities in the ocp-admin agentic pack
-    for Red Hat OpenShift administration.\n"
+  description: 'Points to all AI skill catalog entities in the ocp-admin agentic pack
+    for Red Hat OpenShift administration.
+
+    '
   version: '1.0'
   repository: https://github.com/RHEcosystemAppEng/agentic-catalog.git
   path: plugins/redhat/ocp-admin
   ref: cafbf3251623dda9c737e805e4d31249bf9cbef1
-  icon: "☸️"
+  icon: "\u2638\uFE0F"
   tags:
   - ai-skill
   - openshift
   - cluster-management
   - administration
-  content_hash: "sha256:8fd4247ce55dfeca87be8dc15cbdf73da816b753adbc1bbd016b0875e136bfb1"
+  content_hash: sha256:8fd4247ce55dfeca87be8dc15cbdf73da816b753adbc1bbd016b0875e136bfb1
   mcp_evaluations:
   - name: assisted-installer
     entity_ref: mcpserver:ai5-marketplace/assisted-installer
@@ -72,19 +73,21 @@ modules:
         total: 1
 - name: rh-basic
   title: Getting Started Agentic Pack
-  description: "Points to all AI skill catalog entities in the rh-basic agentic pack
-    for Red Hat product exploration and getting started workflows.\n"
+  description: 'Points to all AI skill catalog entities in the rh-basic agentic pack
+    for Red Hat product exploration and getting started workflows.
+
+    '
   version: '1.0'
   repository: https://github.com/RHEcosystemAppEng/agentic-catalog.git
   path: plugins/redhat/rh-basic
   ref: cafbf3251623dda9c737e805e4d31249bf9cbef1
-  icon: "https://static.redhat.com/libs/redhat/brand-assets/latest/corp/logo--hat-only.svg"
+  icon: https://static.redhat.com/libs/redhat/brand-assets/latest/corp/logo--hat-only.svg
   tags:
   - ai-skill
   - red-hat
   - getting-started
   - support
-  content_hash: "sha256:a506ad23266ed3647143d59e3d917d61c2fba95d3b7c446d214350ee1dd6710a"
+  content_hash: sha256:a506ad23266ed3647143d59e3d917d61c2fba95d3b7c446d214350ee1dd6710a
   soundcheck_levels_summary:
     Foundational:
       pass: 2
@@ -125,83 +128,38 @@ modules:
         fail: 2
         total: 2
 - name: rh-sre
-  title: Site Reliability Engineering Agentic Pack
-  description: "Points to all AI skill catalog entities in the rh-sre agentic pack
-    for Red Hat Site Reliability Engineering workflows.\n"
-  version: '1.0'
+  description: 'Agentic tools and automation for managing Red Hat platforms and infrastructure.
+    Covers vulnerability management, fleet inventory, system monitoring, and operational
+    excellence for SRE workflows.
+
+    '
+  version: '1.1'
   repository: https://github.com/RHEcosystemAppEng/agentic-catalog.git
   path: plugins/redhat/rh-sre
-  ref: cafbf3251623dda9c737e805e4d31249bf9cbef1
-  icon: "🔧"
+  ref: 3fd83cb37fa4b8c50c7249501000a7bde4ad188b
+  content_hash: sha256:0a6ebee44e6aba6cb4e9d6e5f0dca67c2ac418f5366740fbbd40125f6aaddaac
   tags:
   - ai-skill
   - sre
   - monitoring
   - vulnerability-management
-  content_hash: "sha256:2a507c2305d06c034aaf7c9c0569e8c83474cec31988b44ef3ce85e07678433a"
-  soundcheck_levels_summary:
-    Foundational:
-      pass: 26
-      fail: 1
-      total: 27
-    Trusted:
-      pass: 13
-      fail: 0
-      total: 13
-    Certified:
-      pass: 13
-      fail: 13
-      total: 26
-  mcp_evaluations:
-  - name: red-hat-lightspeed-mcp-server
-    entity_ref: mcpserver:redhat/red-hat-lightspeed-mcp-server
-    soundcheck_status: ok
-    track_id: mcp-scorecard
-    recommendation: pass
-    source: soundcheck-api
-    evaluated_at: '2026-10-22T08:46:51.829718Z'
-    total_checks: 0
-    soundcheck_levels_summary: {}
-  - name: ansible-automation-platform
-    entity_ref: mcpserver:ai5-marketplace/ansible-automation-platform
-    soundcheck_status: ok
-    track_id: mcp-scorecard
-    recommendation: pass
-    source: soundcheck-api
-    evaluated_at: '2026-10-22T08:46:51.829718Z'
-    total_checks: 15
-    soundcheck_levels_summary:
-      Lead:
-        pass: 0
-        fail: 1
-        total: 1
-      Bronze:
-        pass: 1
-        fail: 5
-        total: 6
-      Silver:
-        pass: 1
-        fail: 6
-        total: 7
-      Gold:
-        pass: 0
-        fail: 1
-        total: 1
 - name: rh-virt
   title: Virtualization Management Agentic Pack
-  description: "Points to all AI skill catalog entities in the rh-virt agentic pack
-    for Red Hat OpenShift Virtualization management.\n"
+  description: 'Points to all AI skill catalog entities in the rh-virt agentic pack
+    for Red Hat OpenShift Virtualization management.
+
+    '
   version: '1.0'
   repository: https://github.com/RHEcosystemAppEng/agentic-catalog.git
   path: plugins/redhat/rh-virt
   ref: cafbf3251623dda9c737e805e4d31249bf9cbef1
-  icon: "🖥️"
+  icon: "\U0001F5A5\uFE0F"
   tags:
   - ai-skill
   - virtualization
   - kubevirt
   - openshift
-  content_hash: "sha256:e9916b8467726e2589b6021f786266e9137d15128fc4a27829c35aef2b50185c"
+  content_hash: sha256:e9916b8467726e2589b6021f786266e9137d15128fc4a27829c35aef2b50185c
   mcp_evaluations:
   - name: openshift-mcp-server
     entity_ref: mcpserver:ai5-marketplace/openshift-mcp-server
@@ -230,15 +188,17 @@ modules:
         total: 1
 - name: rh-telco
   title: Red Hat Telco Agentic Plugin
-  description: "Points to all AI skill catalog entities in the rh-telco plugin.\n"
+  description: 'Points to all AI skill catalog entities in the rh-telco plugin.
+
+    '
   version: 0.0.1
   repository: https://github.com/RHEcosystemAppEng/agentic-catalog.git
   path: plugins/redhat/rh-telco
   ref: cafbf3251623dda9c737e805e4d31249bf9cbef1
-  icon: "📡"
+  icon: "\U0001F4E1"
   tags:
   - ai-skill
   - telco
   - openshift
   - policygenerator
-  content_hash: "sha256:f1e481ad26d6c9688ee4cbfed91101a4f3a608fa4a9195fef0696b3aefc8f4de"
+  content_hash: sha256:f1e481ad26d6c9688ee4cbfed91101a4f3a608fa4a9195fef0696b3aefc8f4de

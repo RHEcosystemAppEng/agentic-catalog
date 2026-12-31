@@ -1,0 +1,20 @@
+{
+  "admission_digest": "sha256:e2940c1f57bb05a2600d57aff57050930cc580145bcba7c2c8728f67ceef260b",
+  "branch": "main",
+  "ec_policy": "ecosyseng-tenant/market-ecosystem",
+  "hub_path": "plugins/redhat/rh-sre",
+  "image_ref": "quay.io/redhat-user-workloads/skills-marketplace-tenant/agentic-plugins/rh-sre@sha256:60d17f290121e99158c762ec82b712ee34ffb469d75b6dfa296dabbbddbd9af4",
+  "manifest_digest": "sha256:62d059b9bd5b870391b7de20bea994e5f4492cdeac030ffdc91532afb53e9c89",
+  "market": "ecosystem",
+  "payload_commit": "3fd83cb37fa4b8c50c7249501000a7bde4ad188b",
+  "payload_digest": "sha256:0a6ebee44e6aba6cb4e9d6e5f0dca67c2ac418f5366740fbbd40125f6aaddaac",
+  "plugin_id": "rh-sre",
+  "policy_digest": "sha256:8da78f69303b862cfcb3d49c30fc2dbda0f2147ae35b1d8e94a1ed8fac458937",
+  "prepared_at": "2026-12-31T08:11:38.951600+00:00",
+  "release": "skills-marketplace-tenant/skills-agentic-plugins-ecosystem5x5bm",
+  "repository": "https://github.com/RHEcosystemAppEng/agentic-catalog.git",
+  "schema_version": "2.0",
+  "snapshot": "skills-marketplace-tenant/agentic-plugins-20261230-170625-000",
+  "source_revision": "664b4ae179d28d69cfffb78be294a584d74944e5",
+  "version": "1.1"
+}
